@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ZIAD HOST | لوحة التحكم</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&family=Tajawal:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #03050b;
+            color: #eef2ff;
+            font-family: 'Tajawal', 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(45, 122, 255, 0.3);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(45, 122, 255, 0.5);
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        /* Glass effect */
+        .glass {
+            background: rgba(10, 14, 30, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(45, 122, 255, 0.15);
+        }
+        
+        /* Status badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .status-running {
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+        
+        .status-stopped {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .status-starting {
+            background: rgba(234, 179, 8, 0.15);
+            color: #eab308;
+            border: 1px solid rgba(234, 179, 8, 0.3);
+        }
+        
+        /* Code editor */
+        .editor-textarea {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            tab-size: 4;
+        }
+        
+        /* Modal backdrop */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+        }
+        
+        /* File tree item */
+        .file-tree-item:hover {
+            background: rgba(45, 122, 255, 0.1);
+        }
+        
+        /* Loading spinner */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(45, 122, 255, 0.2);
+            border-top-color: #2d7aff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        /* Console styles */
+        .console-line {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+        
+        /* Resource bars */
+        .progress-bar {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-fill.blue { background: linear-gradient(90deg, #2d7aff, #00e5ff); }
+        .progress-fill.purple { background: linear-gradient(90deg, #8b5cf6, #c084fc); }
+        
+        /* Grid background */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(rgba(45, 122, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(45, 122, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+        }
+        
+        /* Aurora effect */
+        .bg-aurora {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 20% 40%, rgba(45, 122, 255, 0.12), transparent 70%),
+                        radial-gradient(ellipse at 80% 60%, rgba(0, 229, 255, 0.08), transparent 60%);
+            z-index: -2;
+        }
+        
+        /* Hide scrollbar for mobile */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+
+<div class="bg-aurora"></div>
+<div class="bg-grid"></div>
+
+<!-- Navbar -->
+<nav class="fixed top-0 left-0 right-0 z-50 bg-[#03050b]/80 backdrop-blur-md border-b border-[#2d7aff]/20" dir="rtl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-gradient-to-br from-[#2d7aff] to-[#00e5ff] rounded-xl flex items-center justify-center shadow-lg shadow-[#2d7aff]/20">
+                    <i class="fas fa-crown text-white text-sm"></i>
+                </div>
+                <span class="text-xl font-black tracking-tighter bg-gradient-to-r from-[#2d7aff] to-[#00e5ff] bg-clip-text text-transparent" id="siteName">ZIAD HOST</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div id="balanceDisplay" class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-[#2d7aff]/10 border border-[#2d7aff]/20 rounded-full">
+                    <i class="fas fa-wallet text-[#2d7aff] text-xs"></i>
+                    <span id="userBalance" class="text-sm font-bold text-[#2d7aff]">0 SYP</span>
+                </div>
+                <div class="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full border border-white/10">
+                    <div id="userPlanBadge" class="w-6 h-6 rounded-full bg-gradient-to-br from-[#2d7aff] to-[#00e5ff] flex items-center justify-center text-[10px] font-bold text-white">مجاني</div>
+                    <span id="userEmail" class="text-xs text-gray-400 hidden lg:inline">user@example.com</span>
+                </div>
+                <button onclick="handleLogout()" class="p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-full transition-all" title="تسجيل الخروج">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Container -->
+<div class="min-h-screen pt-20 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto" dir="rtl">
+    
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div class="text-right">
+            <h1 class="text-3xl sm:text-4xl font-black tracking-tighter mb-2 bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">لوحة التحكم</h1>
+            <p class="text-gray-500 text-sm">إدارة الخوادم الافتراضية الخاصة بك وعمليات النشر.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <a href="/admin" id="adminLink" class="hidden px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-xl font-bold transition-all border border-white/10 text-center text-sm">
+                <i class="fas fa-shield-alt ml-2"></i> لوحة المشرف
+            </a>
+            <button onclick="openCreateServerModal()" class="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#2d7aff] to-[#1a5cd8] hover:from-[#3d8aff] hover:to-[#2a6ce8] text-white rounded-xl font-bold transition-all shadow-lg shadow-[#2d7aff]/20">
+                <i class="fas fa-plus"></i>
+                إنشاء سيرفر جديد
+            </button>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <!-- Servers Card -->
+        <div class="p-4 bg-white/[0.02] border border-white/10 rounded-2xl hover:border-[#2d7aff]/30 transition-all">
+            <div class="flex items-center justify-between mb-3">
+                <i class="fas fa-server text-[#2d7aff] text-lg"></i>
+                <span class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">السيرفرات</span>
+            </div>
+            <div class="text-2xl font-bold" id="statsServerCount">0</div>
+            <p class="text-[10px] text-gray-500 mt-1" id="statsRunningCount">0 يعمل</p>
+        </div>
+        
+        <!-- Plan Card -->
+        <div class="p-4 bg-white/[0.02] border border-white/10 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <i class="fas fa-gem text-[#00e5ff] text-lg"></i>
+                <span class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">الخطة</span>
+            </div>
+            <div class="text-base font-bold uppercase tracking-widest text-[#2d7aff]" id="statsPlan">مجانية</div>
+        </div>
+        
+        <!-- Storage Card -->
+        <div class="p-4 bg-white/[0.02] border border-white/10 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <i class="fas fa-hdd text-purple-500 text-lg"></i>
+                <span class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">المساحة</span>
+            </div>
+            <div class="text-lg font-bold" id="statsStorage">0 MB</div>
+            <div class="progress-bar mt-2"><div class="progress-fill blue" id="storageProgress" style="width:0%"></div></div>
+        </div>
+        
+        <!-- API Key Card -->
+        <div class="p-4 bg-white/[0.02] border border-white/10 rounded-2xl cursor-pointer hover:border-[#2d7aff]/30 transition-all" onclick="showApiKeyModal()">
+            <div class="flex items-center justify-between mb-3">
+                <i class="fas fa-key text-yellow-500 text-lg"></i>
+                <span class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">API Key</span>
+            </div>
+            <div class="text-xs font-mono text-gray-400 truncate" id="apiKeyDisplay">غير مفعل</div>
+            <p class="text-[10px] text-[#2d7aff] mt-1">اضغط لعرض</p>
+        </div>
+    </div>
+    
+    <!-- Server List -->
+    <div class="space-y-4">
+        <div class="hidden sm:flex items-center justify-between px-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+            <div class="flex-1 text-right">تفاصيل السيرفر</div>
+            <div class="w-32 text-center">الحالة</div>
+            <div class="w-48 text-center hidden md:block">الاستهلاك</div>
+            <div class="w-32 text-left">الإجراءات</div>
+        </div>
+        
+        <div id="serversList" class="space-y-3">
+            <div class="py-20 text-center bg-white/[0.02] border border-dashed border-white/10 rounded-3xl">
+                <i class="fas fa-server text-4xl text-gray-600 mb-4"></i>
+                <h3 class="text-xl font-bold mb-2">لا توجد سيرفرات</h3>
+                <p class="text-gray-500 mb-6">ابدأ بإنشاء أول سيرفر افتراضي لك الآن.</p>
+                <button onclick="openCreateServerModal()" class="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-xl font-bold transition-all border border-white/10">
+                    <i class="fas fa-plus ml-2"></i> إنشاء سيرفر
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Server Modal -->
+<div id="createServerModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4" dir="rtl">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeCreateServerModal()"></div>
+    <div class="relative w-full max-w-md bg-[#0a0e1e] border border-[#2d7aff]/20 rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-in">
+        <div class="flex items-center justify-between mb-5">
+            <h2 class="text-xl font-black">إنشاء سيرفر جديد</h2>
+            <button onclick="closeCreateServerModal()" class="p-2 hover:bg-white/5 rounded-full transition-all">
+                <i class="fas fa-times text-gray-500"></i>
+            </button>
+        </div>
+        
+        <div id="createServerError" class="hidden mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm"></div>
+        
+        <form id="createServerForm" class="space-y-5">
+            <div>
+                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 text-right">اسم السيرفر</label>
+                <input type="text" id="serverName" required maxlength="50" class="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#2d7aff] transition-all text-right" placeholder="my-server">
+            </div>
+            
+            <button type="submit" class="w-full py-3 bg-gradient-to-r from-[#2d7aff] to-[#1a5cd8] hover:from-[#3d8aff] hover:to-[#2a6ce8] text-white rounded-xl font-bold transition-all shadow-lg shadow-[#2d7aff]/20">
+                <i class="fas fa-magic ml-2"></i> إنشاء السيرفر
+            </button>
+        </form>
+        
+        <div class="mt-4 p-3 bg-[#2d7aff]/5 border border-[#2d7aff]/15 rounded-xl text-right">
+            <div class="flex items-center gap-2 mb-2 justify-end">
+                <i class="fas fa-info-circle text-[#2d7aff] text-xs"></i>
+                <span class="text-[10px] font-bold text-[#2d7aff] uppercase tracking-widest">الخطة المجانية</span>
+            </div>
+            <p class="text-[11px] text-gray-400 leading-relaxed">512 ميجا رام | معالج مشترك | 500 ميجا تخزين | سيرفرين كحد أقصى</p>
+        </div>
+    </div>
+</div>
+
+<!-- API Key Modal -->
+<div id="apiKeyModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4" dir="rtl">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeApiKeyModal()"></div>
+    <div class="relative w-full max-w-md bg-[#0a0e1e] border border-[#2d7aff]/20 rounded-2xl p-6 shadow-2xl animate-fade-in">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-black"><i class="fas fa-key text-yellow-500 ml-2"></i> مفتاح API</h2>
+            <button onclick="closeApiKeyModal()" class="p-2 hover:bg-white/5 rounded-full"><i class="fas fa-times text-gray-500"></i></button>
+        </div>
+        <p class="text-gray-400 text-sm mb-3">استخدم هذا المفتاح لربط حسابك مع بوت تليجرام</p>
+        <div class="bg-black/40 rounded-xl p-3 font-mono text-sm text-center break-all" id="apiKeyValue">-</div>
+        <div class="flex gap-3 mt-4">
+            <button onclick="copyApiKey()" class="flex-1 py-2.5 bg-[#2d7aff]/20 hover:bg-[#2d7aff]/30 text-[#2d7aff] rounded-xl font-bold transition-all"><i class="fas fa-copy ml-2"></i> نسخ</button>
+            <button onclick="generateNewApiKey()" class="flex-1 py-2.5 bg-gradient-to-r from-[#2d7aff] to-[#1a5cd8] text-white rounded-xl font-bold transition-all"><i class="fas fa-sync-alt ml-2"></i> إنشاء جديد</button>
+        </div>
+        <div class="mt-4 p-2 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-center">
+            <p class="text-[10px] text-yellow-400"><i class="fas fa-exclamation-triangle ml-1"></i> احتفظ بهذا المفتاح بشكل آمن</p>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteConfirmModal" class="fixed inset-0 z-[110] hidden items-center justify-center p-4" dir="rtl">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+    <div class="relative w-full max-w-md bg-[#0a0e1e] border border-red-500/20 rounded-2xl p-6 shadow-2xl text-center animate-fade-in">
+        <div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-exclamation-triangle text-red-500 text-2xl"></i>
+        </div>
+        <h2 class="text-xl font-black mb-3">تأكيد الحذف النهائي</h2>
+        <p class="text-gray-400 mb-5 text-sm leading-relaxed">
+            هل أنت متأكد من حذف السيرفر <span id="deleteServerName" class="text-red-400 font-bold">""</span>؟
+            سيتم مسح جميع الملفات نهائياً. لا يمكن التراجع.
+        </p>
+        <div class="flex flex-col gap-2">
+            <button id="confirmDeleteBtn" class="w-full py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold transition-all">
+                <i class="fas fa-trash ml-2"></i> حذف السيرفر نهائياً
+            </button>
+            <button onclick="closeDeleteModal()" class="w-full py-3 bg-white/5 hover:bg-white/10 text-gray-400 rounded-xl font-bold transition-all">
+                إلغاء
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global variables
+    let currentUser = null;
+    let currentServers = [];
+    let deleteServerId = null;
+    let refreshInterval = null;
+    
+    // DOM Elements
+    const siteNameEl = document.getElementById('siteName');
+    const userBalanceEl = document.getElementById('userBalance');
+    const userPlanBadge = document.getElementById('userPlanBadge');
+    const userEmailEl = document.getElementById('userEmail');
+    const adminLink = document.getElementById('adminLink');
+    const serversListEl = document.getElementById('serversList');
+    const statsServerCount = document.getElementById('statsServerCount');
+    const statsRunningCount = document.getElementById('statsRunningCount');
+    const statsPlan = document.getElementById('statsPlan');
+    const statsStorage = document.getElementById('statsStorage');
+    const storageProgress = document.getElementById('storageProgress');
+    const apiKeyDisplay = document.getElementById('apiKeyDisplay');
+    
+    // Helper functions
+    function showToast(message, type = 'info') {
+        // Simple alert for now (can be enhanced)
+        console.log(`[${type}] ${message}`);
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    function getStatusClass(status) {
+        if (status === 'Running') return 'status-running';
+        if (status === 'starting') return 'status-starting';
+        return 'status-stopped';
+    }
+    
+    function getStatusText(status) {
+        if (status === 'Running') return 'يعمل';
+        if (status === 'starting') return 'جاري البدء';
+        return 'متوقف';
+    }
+    
+    // API calls
+    async function apiCall(endpoint, method = 'GET', data = null) {
+        const options = {
+            method: method,
+            headers: { 'Content-Type': 'application/json' }
+        };
+        if (data) options.body = JSON.stringify(data);
+        
+        try {
+            const response = await fetch(endpoint, options);
+            return await response.json();
+        } catch (error) {
+            console.error('API Error:', error);
+            return { success: false, message: error.message };
+        }
+    }
+    
+    // Load user data
+    async function loadUserData() {
+        try {
+            const res = await fetch('/api/current_user');
+            const data = await res.json();
+            if (data.success) {
+                currentUser = data;
+                userEmailEl.textContent = data.username;
+                if (data.is_admin) adminLink.classList.remove('hidden');
+                
+                // Load full user profile
+                const profileRes = await fetch(`/api/user/profile`);
+                const profile = await profileRes.json();
+                if (profile.success) {
+                    statsPlan.textContent = profile.plan === 'free' ? 'مجانية' : profile.plan === 'premium' ? 'مميزة' : profile.plan;
+                    userPlanBadge.textContent = profile.plan === 'free' ? 'مجاني' : profile.plan === 'premium' ? 'برو' : profile.plan;
+                    if (profile.balance) userBalanceEl.textContent = profile.balance + ' SYP';
+                    
+                    const storageMB = profile.storage_used || 0;
+                    const storageLimit = profile.storage_limit || 512000;
+                    statsStorage.textContent = `${Math.round(storageMB)} / ${Math.round(storageLimit / 1024)} MB`;
+                    storageProgress.style.width = `${Math.min(100, (storageMB / (storageLimit / 1024)) * 100)}%`;
+                }
+                
+                // Load API key
+                const apiRes = await fetch('/api/get_api_key');
+                const apiData = await apiRes.json();
+                if (apiData.success && apiData.api_key) {
+                    apiKeyDisplay.textContent = apiData.api_key.substring(0, 16) + '...';
+                } else {
+                    apiKeyDisplay.textContent = 'غير مفعل';
+                }
+            } else {
+                window.location.href = '/login';
+            }
+        } catch (error) {
+            console.error('Error loading user:', error);
+            window.location.href = '/login';
+        }
+    }
+    
+    // Load servers
+    async function loadServers() {
+        try {
+            const res = await fetch('/api/servers');
+            const data = await res.json();
+            if (data.success) {
+                currentServers = data.servers || [];
+                renderServers();
+                
+                // Update stats
+                statsServerCount.textContent = currentServers.length;
+                const runningCount = currentServers.filter(s => s.status === 'Running').length;
+                statsRunningCount.textContent = runningCount + ' يعمل';
+            }
+        } catch (error) {
+            console.error('Error loading servers:', error);
+        }
+    }
+    
+    function renderServers() {
+        if (currentServers.length === 0) {
+            serversListEl.innerHTML = `
+                <div class="py-16 text-center bg-white/[0.02] border border-dashed border-white/10 rounded-2xl">
+                    <i class="fas fa-server text-4xl text-gray-600 mb-3"></i>
+                    <h3 class="text-lg font-bold mb-1">لا توجد سيرفرات</h3>
+                    <p class="text-gray-500 text-sm mb-5">ابدأ بإنشاء أول سيرفر افتراضي لك الآن.</p>
+                    <button onclick="openCreateServerModal()" class="px-5 py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl font-bold transition-all border border-white/10 text-sm">
+                        <i class="fas fa-plus ml-2"></i> إنشاء سيرفر
+                    </button>
+                </div>
+            `;
+            return;
+        }
+        
+        serversListEl.innerHTML = currentServers.map(server => `
+            <div class="group p-3 bg-white/[0.02] hover:bg-white/[0.04] border border-white/10 rounded-xl transition-all">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div class="flex items-center gap-3 flex-1">
+                        <div class="w-10 h-10 bg-[#2d7aff]/10 rounded-xl flex items-center justify-center shrink-0">
+                            <i class="fas fa-server text-[#2d7aff]"></i>
+                        </div>
+                        <div class="flex-1 min-w-0 text-right">
+                            <div class="flex items-center gap-2 mb-0.5 justify-end">
+                                <span class="px-2 py-0.5 bg-white/5 rounded text-[10px] font-bold text-gray-400 uppercase">${server.type || 'Python'}</span>
+                                <h3 class="font-bold truncate text-sm">${escapeHtml(server.title)}</h3>
+                            </div>
+                            <div class="text-[10px] text-gray-500 font-mono" dir="ltr">${server.ip || '0.0.0.0'}:${server.port || '--'}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between sm:justify-center w-full sm:w-28 py-1.5 sm:py-0 border-y sm:border-none border-white/5">
+                        <span class="sm:hidden text-[10px] font-bold text-gray-500">الحالة</span>
+                        <span class="status-badge ${getStatusClass(server.status)}">
+                            <span class="w-1.5 h-1.5 rounded-full ${server.status === 'Running' ? 'bg-green-500 animate-pulse' : server.status === 'starting' ? 'bg-yellow-500' : 'bg-red-500'}"></span>
+                            ${getStatusText(server.status)}
+                        </span>
+                    </div>
+                    
+                    <div class="w-full sm:w-40 hidden md:flex items-center gap-3 px-2">
+                        <div class="flex-1">
+                            <div class="flex justify-between text-[9px] text-gray-500 mb-0.5">
+                                <span>CPU</span>
+                                <span>${server.cpu_limit || 0.5}%</span>
+                            </div>
+                            <div class="progress-bar"><div class="progress-fill blue" style="width:${Math.min(100, (server.cpu_usage || 0) / (server.cpu_limit || 0.5) * 100)}%"></div></div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex justify-between text-[9px] text-gray-500 mb-0.5">
+                                <span>RAM</span>
+                                <span>${server.ram_usage || 0}MB</span>
+                            </div>
+                            <div class="progress-bar"><div class="progress-fill purple" style="width:${Math.min(100, ((server.ram_usage || 0) / (server.ram_limit || 256)) * 100)}%"></div></div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between sm:justify-end w-full sm:w-28 gap-1">
+                        <span class="sm:hidden text-[10px] font-bold text-gray-500">الإجراءات</span>
+                        <div class="flex items-center gap-0.5">
+                            <button onclick="toggleServerStatus('${server.folder}', '${server.status}')" class="p-1.5 rounded-lg transition-all ${server.status === 'Running' ? 'text-yellow-500 hover:bg-yellow-500/10' : 'text-green-500 hover:bg-green-500/10'}" title="${server.status === 'Running' ? 'إيقاف' : 'تشغيل'}">
+                                <i class="fas ${server.status === 'Running' ? 'fa-stop' : 'fa-play'} text-sm"></i>
+                            </button>
+                            <button onclick="openServerDetail('${server.folder}')" class="p-1.5 text-[#2d7aff] hover:bg-[#2d7aff]/10 rounded-lg transition-all" title="إدارة">
+                                <i class="fas fa-cog text-sm"></i>
+                            </button>
+                            <button onclick="confirmDeleteServer('${server.folder}', '${escapeHtml(server.title)}')" class="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg transition-all" title="حذف">
+                                <i class="fas fa-trash text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // Server actions
+    async function toggleServerStatus(folder, currentStatus) {
+        const action = currentStatus === 'Running' ? 'stop' : 'start';
+        try {
+            const res = await fetch(`/api/server/action/${folder}/${action}`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message, 'success');
+                loadServers();
+            } else {
+                showToast(data.message || 'حدث خطأ', 'error');
+            }
+        } catch (error) {
+            showToast('خطأ في الاتصال', 'error');
+        }
+    }
+    
+    function confirmDeleteServer(folder, name) {
+        deleteServerId = folder;
+        document.getElementById('deleteServerName').textContent = name;
+        document.getElementById('deleteConfirmModal').style.display = 'flex';
+    }
+    
+    function closeDeleteModal() {
+        document.getElementById('deleteConfirmModal').style.display = 'none';
+        deleteServerId = null;
+    }
+    
+    document.getElementById('confirmDeleteBtn')?.addEventListener('click', async () => {
+        if (!deleteServerId) return;
+        try {
+            const res = await fetch(`/api/server/action/${deleteServerId}/delete`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                showToast('تم حذف السيرفر', 'success');
+                loadServers();
+            } else {
+                showToast(data.message || 'فشل الحذف', 'error');
+            }
+        } catch (error) {
+            showToast('خطأ في الحذف', 'error');
+        }
+        closeDeleteModal();
+    });
+    
+    // Create server
+    function openCreateServerModal() {
+        document.getElementById('createServerModal').style.display = 'flex';
+    }
+    
+    function closeCreateServerModal() {
+        document.getElementById('createServerModal').style.display = 'none';
+        document.getElementById('createServerError').classList.add('hidden');
+        document.getElementById('serverName').value = '';
+    }
+    
+    document.getElementById('createServerForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const serverName = document.getElementById('serverName').value.trim();
+        if (!serverName) {
+            showError('يرجى إدخال اسم السيرفر');
+            return;
+        }
+        
+        const errorDiv = document.getElementById('createServerError');
+        errorDiv.classList.add('hidden');
+        
+        try {
+            const res = await fetch('/api/server/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: serverName })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('تم إنشاء السيرفر بنجاح', 'success');
+                closeCreateServerModal();
+                loadServers();
+            } else {
+                showError(data.message || 'فشل إنشاء السيرفر');
+            }
+        } catch (error) {
+            showError('خطأ في الاتصال');
+        }
+    });
+    
+    function showError(message) {
+        const errorDiv = document.getElementById('createServerError');
+        errorDiv.textContent = message;
+        errorDiv.classList.remove('hidden');
+        setTimeout(() => errorDiv.classList.add('hidden'), 5000);
+    }
+    
+    // Server detail modal (simplified)
+    function openServerDetail(folder) {
+        window.location.href = `/server/${folder}`;
+    }
+    
+    // API Key functions
+    function showApiKeyModal() {
+        fetch('/api/get_api_key')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('apiKeyValue').textContent = data.api_key || 'لا يوجد مفتاح';
+                document.getElementById('apiKeyModal').style.display = 'flex';
+            });
+    }
+    
+    function closeApiKeyModal() {
+        document.getElementById('apiKeyModal').style.display = 'none';
+    }
+    
+    function copyApiKey() {
+        const key = document.getElementById('apiKeyValue').textContent;
+        navigator.clipboard.writeText(key);
+        showToast('تم نسخ المفتاح', 'success');
+    }
+    
+    async function generateNewApiKey() {
+        try {
+            const res = await fetch('/api/create_api_key', { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('apiKeyValue').textContent = data.api_key;
+                apiKeyDisplay.textContent = data.api_key.substring(0, 16) + '...';
+                showToast('تم إنشاء مفتاح جديد', 'success');
+            } else {
+                showToast('فشل إنشاء المفتاح', 'error');
+            }
+        } catch (error) {
+            showToast('خطأ في الاتصال', 'error');
+        }
+    }
+    
+    // Logout
+    async function handleLogout() {
+        try {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = '/login';
+        } catch (error) {
+            window.location.href = '/login';
+        }
+    }
+    
+    // Auto refresh
+    function startAutoRefresh() {
+        if (refreshInterval) clearInterval(refreshInterval);
+        refreshInterval = setInterval(() => {
+            loadServers();
+        }, 10000);
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadUserData();
+        await loadServers();
+        startAutoRefresh();
+    });
+</script>
+</body>
+</html>
